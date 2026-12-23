@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>實驗課問卷</title>
+<meta name="description" content="選一瓶試劑開始作答。每答一題，就往錐形瓶裡滴一滴。約 3 到 5 分鐘。">
+<meta name="theme-color" content="#FFFDF6">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#17324D;--paper:#FFFDF6;--bg:#FFFDF6;--fg:#17324D;color-scheme:light}
+*{box-sizing:border-box;min-width:0;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:500 17px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:4px solid #4C6FDB;outline-offset:3px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* 首頁 */
+#home{min-height:100dvh;display:grid;grid-template-rows:auto 1fr}
+#home header{padding:clamp(26px,5vh,56px) max(5vw,20px) clamp(20px,3.6vh,40px);display:flex;flex-wrap:wrap;gap:10px 48px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(36px,6.2vw,84px);line-height:1.1;font-weight:900}
+#home header p{max-width:23em;font-size:clamp(16px,1.3vw,19px)}
+#picks{display:flex}
+.pick{flex:1;position:relative;overflow:hidden;text-align:left;padding:clamp(18px,2.4vw,36px);min-height:340px;display:flex;flex-direction:column;justify-content:flex-start;transition:flex .5s cubic-bezier(.2,.9,.3,1)}
+.pick b{display:block;font-size:clamp(28px,3.2vw,48px);font-weight:900;line-height:1.15;position:relative;z-index:1}
+.pick span{position:relative;z-index:1;text-wrap:balance}
+.pick svg{position:absolute;z-index:1;left:50%;translate:-50%;bottom:4.5%;height:62%;width:auto;max-width:84%;transition:transform .5s cubic-bezier(.2,1.6,.4,1);transform-origin:50% 100%;overflow:visible}
+.pick .wave{animation:slosh 3.4s ease-in-out infinite alternate}
+@keyframes slosh{from{transform:translateX(-26px)}to{transform:translateX(26px)}}
+.pick::after{content:"";position:absolute;left:0;right:0;bottom:0;height:9%;background:var(--table)}
+@media(hover:hover){.pick:hover{flex:1.35}.pick:hover svg{transform:rotate(-5deg) scale(1.05)}.pick:hover .wave{animation-duration:.9s}}
+.s{background:#FFC93C;color:#17324D;--table:#F2A71B}.t{background:#1F6F5C;color:#FFF6E0;--table:#174F43}.p{background:#F47C60;color:#17324D;--table:#D9533A}
+@media(max-width:760px){#picks{flex-direction:column}.pick{min-height:0;flex:1 1 150px;justify-content:center}.pick span{max-width:9.5em}.pick svg{height:82%;left:auto;right:5%;translate:none;max-width:44%}}
+
+/* 轉場與畫布 */
+#flood{position:fixed;inset:0;z-index:5;pointer-events:none;clip-path:circle(0 at 50% 50%)}
+#lab{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+
+/* 作答 */
+#quiz{position:relative;min-height:100dvh;display:grid;grid-template-columns:minmax(0,42fr) minmax(0,58fr)}
+#bench{position:sticky;top:0;height:100dvh}
+#panel{position:relative;z-index:2;display:flex;flex-direction:column;justify-content:center;padding:84px max(6vw,24px) 40px 12px;min-height:100dvh}
+#top{position:fixed;z-index:3;top:0;right:0;display:flex;gap:6px;align-items:center;padding:16px max(3vw,14px)}
+#top span{font-weight:700;padding:0 8px;font-variant-numeric:tabular-nums}
+.ghost{min-height:44px;padding:6px 16px;border-radius:99px;font-weight:700;border:2.5px solid currentColor}
+.ghost:hover{background:var(--fg);color:var(--bg)}
+h2{font-size:clamp(25px,3vw,42px);line-height:1.28;font-weight:900;max-width:17em;text-wrap:balance;outline:none}
+.help{margin-top:10px;max-width:34em}
+.opts{display:grid;gap:10px;margin-top:24px;max-width:680px}
+.opts.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.o{position:relative;text-align:left;display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 16px;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:16px;font-weight:700;line-height:1.35;cursor:pointer;transition:transform .18s,background .18s,color .18s}
+.o input[type=radio],.o input[type=checkbox]{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer;margin:0}
+.o i{flex:none;width:17px;height:22px;border:3px solid var(--ink);border-radius:50% 50% 50% 50%/62% 62% 38% 38%;clip-path:none;transition:.2s}
+@media(hover:hover){.o:hover{transform:translateX(6px)}}
+.o:has(input:checked){background:var(--ink);color:var(--paper)}
+.o:has(input:checked) i{background:var(--drop,#E8503A);border-color:var(--paper);transform:scale(1.12)}
+.o:has(input:focus-visible){outline:4px solid #4C6FDB;outline-offset:3px}
+.o input[type=text]{position:relative;z-index:1;flex:1;width:100%;background:none;border:0;border-bottom:2.5px solid currentColor;padding:2px 4px;outline:none;font-size:17px}
+.o input[type=text]::placeholder{color:currentColor;opacity:.7}
+.field{width:100%;max-width:680px;margin-top:24px;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:16px;padding:14px 16px;font-size:18px;font-weight:700}
+textarea.field{min-height:150px;resize:vertical;line-height:1.5}
+.go{margin-top:22px;display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;min-height:56px}
+.main{min-height:56px;padding:10px 32px;border-radius:99px;background:var(--fg);color:var(--bg);font-weight:900;font-size:19px;transition:transform .18s}
+.main:hover{transform:translateY(-2px)}.main:active{transform:scale(.97)}.main:disabled{opacity:.6;cursor:default}
+.msg{font-weight:700;min-height:1.6em}
+.in{animation:in .42s cubic-bezier(.2,.9,.3,1) both}@keyframes in{from{opacity:0;transform:translateY(22px)}}
+.info{max-width:36em;margin:14px 0 0;display:grid;gap:8px}
+a{color:inherit;font-weight:700}
+@media(max-width:760px){
+ #quiz{display:block}#bench{position:relative;height:35dvh;min-height:220px}
+ #panel{min-height:0;justify-content:flex-start;padding:6px 18px 36px}
+ #lab{position:absolute;height:100dvh}.opts{margin-top:18px}.opts.two{gap:8px}.two .o{padding:8px 11px;gap:9px}
+ #top{position:absolute;padding:max(10px,env(safe-area-inset-top)) 12px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<main id="home">
+  <header>
+    <h1>實驗課裡，<br>發生了什麼事？</h1>
+    <p>選一瓶開始。每答一題，就往錐形瓶裡滴一滴，約 3 到 5 分鐘。</p>
+  </header>
+  <div id="picks">
+    <button class="pick s" data-k="s"><b>我是學生</b><span>聊聊你最近一次的實驗課</span>
+      <svg viewBox="0 0 260 300" aria-hidden="true"><defs><clipPath id="cs"><path d="M100 30V120L24 262Q14 292 46 292H214Q246 292 236 262L160 120V30Z"/></clipPath></defs><path d="M100 30V120L24 262Q14 292 46 292H214Q246 292 236 262L160 120V30Z" fill="#FFFDF6"/><g clip-path="url(#cs)"><path class="wave" d="M-60 196q32-20 64 0t64 0 64 0 64 0 64 0 64 0V300H-60Z" fill="#E8503A"/><circle cx="110" cy="246" r="9" fill="#FFFDF6"/><circle cx="146" cy="262" r="6" fill="#FFFDF6"/><circle cx="136" cy="230" r="5" fill="#FFFDF6"/></g><path d="M84 30H176M100 30V120L24 262Q14 292 46 292H214Q246 292 236 262L160 120V30" fill="none" stroke="#17324D" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="pick t" data-k="t"><b>我是老師</b><span>從備課到收尾的真實情況</span>
+      <svg viewBox="0 0 300 300" aria-hidden="true"><g id="tubes"></g><g stroke="#17324D" stroke-width="8" stroke-linejoin="round" fill="#E9B872"><path d="M22 120V282M278 120V282" fill="none"/><rect x="8" y="106" width="284" height="32" rx="7"/><rect x="8" y="264" width="284" height="32" rx="7"/></g></svg></button>
+    <button class="pick p" data-k="p"><b>我是家長</b><span>孩子學科學，您怎麼看</span>
+      <svg viewBox="0 0 260 300" aria-hidden="true"><defs><clipPath id="cp"><path d="M36 70V270Q36 292 58 292H202Q224 292 224 270V70Z"/></clipPath></defs><path d="M36 70V270Q36 292 58 292H202Q224 292 224 270V70Z" fill="#FFFDF6"/><g clip-path="url(#cp)"><path class="wave" d="M-60 168q32-20 64 0t64 0 64 0 64 0 64 0 64 0V300H-60Z" fill="#6FC1E6"/></g><path d="M18 70H242M36 70V270Q36 292 58 292H202Q224 292 224 270V70M192 122H222M202 158H222M192 194H222M202 230H222" fill="none" stroke="#17324D" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+</main>
+
+<div id="flood"></div>
+
+<main id="quiz" hidden>
+  <canvas id="lab" aria-hidden="true"></canvas>
+  <div id="bench"></div>
+  <div id="top"><span id="count" aria-live="polite"></span><button class="ghost" id="back">上一題</button></div>
+  <section id="panel"></section>
+</main>
+
+<script>
+{
+/* ===== 題目：文字必須和 Google 表單的選項完全一致，表單改了這裡也要改 ===== */
+const S = t => t.split('／');
+const one = (id, q, o, x = {}) => ({ id, q, o: S(o), k: 'one', ...x });
+const many = (id, q, o, x = {}) => ({ id, q, o: S(o), k: 'many', ...x });
+const FORMS = {
+ s: { form: '1FAIpQLScaROFdPn33kVysa4peGjNH8WYvx6orAd6rL8tR6G7eZWOszA', bg: '#FFC93C', fg: '#17324D', table: '#F2A71B', pal: ['#E8503A', '#3BA7A0', '#4C6FDB', '#F7A8A0', '#1F6F5C'],
+  consent: { id: 1953500690, yes: ['我已滿 18 歲，並同意填寫', '我未滿 18 歲，家長或監護人已同意，我也同意填寫'], no: '我不同意，或家長尚未同意，結束問卷' },
+  pages: [null,
+   [one(1069325986, '你目前的年級？', '國中／高一／高二／高三／其他'),
+    one(607266841, '這學期到目前為止，你上過幾次自然科實驗課？', '0 次／1–2 次／3–5 次／6 次以上／不記得')],
+   [one(254140067, '最近一次實驗課，幾個人共用一套器材？', '1 人／2 人／3–4 人／5 人以上／只有老師操作'),
+    one(853092588, '那次實驗課，你花最多時間在做什麼？', '親手操作／記錄數據／看同學操作／看老師演示／整理器材／其他'),
+    one(536626932, '那次實驗課，你親手操作了多少步驟？', '完全沒有／少部分／約一半／大部分／全部'),
+    many(2059209572, '沒有親手操作的步驟，主要原因是什麼？', '器材不夠／時間不夠／組員已經在做／怕做錯／老師統一演示／我不想做／我全部都有做／其他', { max: 2, solo: ['我全部都有做'] }),
+    many(640484566, '那次實驗課，你在哪裡卡住過？', '不懂步驟／不會用器材／不知道要控制哪些變因／看不懂數據／不會寫結論／沒有卡住／其他', { solo: ['沒有卡住'] }),
+    one(1761013912, '卡住時，你先怎麼做？', '問老師／問同學／看課本或講義／上網查／問 AI／先跳過／沒有卡住／其他')],
+   [one(839070537, '過去一個月，你用 AI 查過自然科問題嗎？', '沒有／1–2 次／3–5 次／6 次以上'),
+    { id: 1168590149, k: 'long', q: '如果能改變實驗課的一件事，你最想改什麼？', h: '選填。請不要寫出姓名或校名。', opt: 1 }]],
+  next: (p, a) => p === 1 && a[607266841] === '0 次' ? 3 : p + 1 },
+ t: { form: '1FAIpQLSdz-tWIvB3qzf4yrVS0Uyx3d8_K_SnPSAbBMlujfbmuZu3SGQ', bg: '#1F6F5C', fg: '#FFF6E0', table: '#174F43', pal: ['#FFC93C', '#E8503A', '#6FC1E6', '#F7A8A0', '#4C6FDB'],
+  consent: { id: 425302479, yes: ['我同意'], no: '我不同意，結束問卷' },
+  pages: [null,
+   [one(1856934788, '您目前主要任教的階段？', '國中／高中／其他'),
+    { id: 1824270864, k: 'text', q: '您主要任教的科目？', ph: '例如：物理' },
+    one(2113914362, '這學期到目前為止，您帶學生做過幾次實驗？', '0 次／1–2 次／3–5 次／6 次以上')],
+   [one(4364861, '最近一次實驗課，幾位學生共用一套器材？', '1 人／2 人／3–4 人／5 人以上／只由老師操作'),
+    one(1297116606, '那次實驗課，準備和收拾共花多久？', '30 分鐘以內／31–60 分鐘／1–2 小時／超過 2 小時'),
+    one(1468905966, '其中最花時間的是哪一項？', '找教案或編學習單／採買材料／準備器材／事先試做／課後收拾／其他'),
+    one(960150895, '那堂課最忙時，約有幾組同時需要協助？', '0 組／1 組／2–3 組／4 組以上／不記得')],
+   [many(141160259, '這學期您曾把學生實驗改成演示或取消嗎？主要原因是什麼？', '沒有改過或取消／器材不足／時間不足／安全考量／秩序考量／課程進度／備課負擔／其他', { solo: ['沒有改過或取消'] }),
+    many(1446322901, '您觀察到學生最常卡在哪裡？', '操作步驟／使用器材／控制變因／解讀數據／提出結論／分工合作／其他', { max: 2 }),
+    many(1586408336, '過去一年，您或學校為實驗課買過什麼？', '器材／現成教具組／耗材／數位平台或軟體／沒有購買／不清楚／其他', { solo: ['沒有購買', '不清楚'] }),
+    one(339315842, '最近一次採購，金額約多少？', '1,000 元以下／1,001–5,000 元／5,001–20,000 元／超過 20,000 元／不清楚或沒有採購'),
+    one(856007198, '最近一次採購，主要由誰決定？', '老師本人／學科會議／設備組或總務處／校長或主任／不清楚或沒有採購／其他')]],
+  next: (p, a) => p === 1 && a[2113914362] === '0 次' ? 3 : p + 1 },
+ p: { form: '1FAIpQLSeSUe0JWZwpaJn3BxxE6MuTg5xbDScOp3cRpokqeS1nvBg8yw', bg: '#F47C60', fg: '#17324D', table: '#D9533A', pal: ['#6FC1E6', '#FFC93C', '#1F6F5C', '#4C6FDB', '#F9D5C9'],
+  consent: { id: 358128108, yes: ['我同意'], no: '我不同意，結束問卷' },
+  pages: [null,
+   [one(1445509909, '孩子目前的年級？', '國中／高一／高二／高三／其他', { h: '有兩位以上孩子時，請以年級最高的國高中生為準。' }),
+    one(740322316, '過去一年，您曾為孩子的科學學習購買教具、書籍，或報名課程嗎？', '有／沒有')],
+   [many(1102742451, '您買過或報名過什麼？', '實驗教具／科學課程或營隊／自然科補習／線上課程或軟體／科普書籍／其他'),
+    one(423102491, '過去一年，這些項目總共約花多少？', '1,000 元以下／1,001–5,000 元／5,001–20,000 元／超過 20,000 元／不記得'),
+    one(1640740859, '最近一次購買或報名，最主要的原因是什麼？', '孩子有興趣／學校課業需要／升學準備／老師或朋友推薦／想增加動手經驗／其他'),
+    one(456858662, '最近一次買的項目，孩子後來使用得如何？', '沒有使用／用了 1–2 次／用了 3 次以上／持續使用或上課中'),
+    many(1541638101, '如果後來停止使用或沒有續買，主要原因是什麼？', '孩子沒興趣／太難／需要大人陪／沒有時間／價格較高／看不出成效／已經完成／仍在使用／其他', { max: 2, solo: ['仍在使用'] })],
+   [many(209709988, '過去一年沒有購買或報名，主要原因是什麼？', '沒有需要／不知道怎麼選／價格較高／孩子沒時間／孩子沒興趣／學校已經足夠／其他', { max: 2 })],
+   [one(1855167020, '過去三個月，孩子曾在家做科學實驗嗎？', '沒有／1–2 次／3 次以上／不清楚'),
+    one(884766526, '您知道孩子在學校實驗課有沒有親手操作嗎？', '知道，多半親手操作／知道，多半在旁邊看／不清楚'),
+    { id: 874860004, k: 'long', q: '關於孩子學科學，目前最讓您困擾的是什麼？', h: '選填。請不要寫出姓名或校名。', opt: 1 }]],
+  next: (p, a) => p === 1 && a[740322316] === '沒有' ? 3 : p === 2 ? 4 : p + 1 }
+};
+const SLUG = { student: 's', teacher: 't', parent: 'p' };
+const $ = i => document.getElementById(i), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+$('tubes').innerHTML = [['#FFC93C', 150], ['#E8503A', 190], ['#6FC1E6', 168], ['#F7A8A0', 206]].map(([c, y], i) => {
+  const x = 36 + i * 62, d = `M${x} 40V250a21 21 0 0 0 42 0V40`;
+  return `<clipPath id="ct${i}"><path d="${d}Z"/></clipPath><path d="${d}Z" fill="#FFFDF6"/><g clip-path="url(#ct${i})"><path class="wave" style="animation-delay:-${i * .7}s" d="M${x - 60} ${y}q20-14 40 0t40 0 40 0 40 0V300H${x - 60}Z" fill="${c}"/></g><path d="M${x - 8} 40H${x + 50}${d}" fill="none" stroke="#17324D" stroke-width="8" stroke-linecap="round"/>`;
+}).join('');
+
+/* ===== 狀態 ===== */
+let F, key, ans = {}, other = {}, trail = [], cur = null, stage = 'home', busy = false, timer;
+const path = () => { const out = []; let p = 1; while (F.pages[p]) { F.pages[p].forEach(q => out.push({ q, p })); p = F.next(p, ans); } return out; };
+const pagesSeen = () => [0, ...new Set(path().map(x => x.p))];
+const filled = q => { const v = ans[q.id]; if (q.opt) return true; if (q.k === 'many') return v?.length && (!v.includes('其他') || other[q.id]?.trim()); return v?.trim?.() && (v !== '其他' || other[q.id]?.trim()); };
+
+/* ===== 燒瓶：波動液面、分層、液滴、氣泡 ===== */
+const cv = $('lab'), g = cv.getContext('2d'), N = 48;
+const lab = { layers: [], drops: [], bub: [], foam: [], h: new Float32Array(N), v: new Float32Array(N), tilt: 0, tv: 0, mix: 0, done: false, t: 0, x: 0, y: 0, k: 1, W: 0, H: 0, squeeze: 0 };
+const BOT = 462, TOPL = 176;                         // 燒瓶座標：400×520
+const half = y => y < 150 ? 46 : 46 + (Math.min(y, 440) - 150) / 290 * 122;
+const FL = new Path2D('M154 52V150L38 426Q22 470 66 470H334Q378 470 362 426L246 150V52Z');
+const FLO = new Path2D('M136 52H264M154 52V150L38 426Q22 470 66 470H334Q378 470 362 426L246 150V52');
+function size() {
+  const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); if (!r.width) return;
+  cv.width = r.width * d; cv.height = r.height * d; lab.d = d; lab.W = r.width; lab.H = r.height;
+  const b = $('bench').getBoundingClientRect(), bw = b.width, bh = b.height;
+  lab.k = Math.min(bw / 440, bh / 590); lab.x = bw / 2 - 200 * lab.k; lab.y = bh - 505 * lab.k - (innerWidth > 760 ? bh * .06 : 4); lab.table = lab.y + 470 * lab.k; lab.bw = bw; lab.bh = bh;
+}
+const poke = (x, f) => { const i = Math.round((x - 30) / 340 * (N - 1)); for (let j = -3; j <= 3; j++) if (lab.v[i + j] !== undefined) lab.v[i + j] += f * (1 - Math.abs(j) / 4); };
+function setLevel(n, total, drop) {                  // n 題完成，共 total 題
+  const u = (BOT - TOPL) / Math.max(total, 1);
+  while (lab.layers.length > n) lab.layers.pop();
+  lab.layers.forEach(l => l.to = u);
+  while (lab.layers.length < n) { const i = lab.layers.length, c = F.pal[i % F.pal.length]; lab.layers.push({ c, now: calm ? u : 0, to: u, wait: drop && !calm ? 1 : 0 }); if (drop && !calm) { lab.drops.push({ c, x: 200, y: 6, v: 1 }); lab.squeeze = 1; } }
+}
+const levelY = () => BOT - lab.layers.reduce((s, l) => s + l.now, 0);
+const wave = (x) => { const f = Math.max(0, Math.min(N - 1.001, (x - 30) / 340 * (N - 1))), i = f | 0; return lab.h[i] * (1 - f + i) + lab.h[i + 1] * (f - i); };
+function step() {
+  lab.t += 1 / 60; const { h, v } = lab;
+  for (let i = 0; i < N; i++) { const l = h[Math.max(0, i - 1)], r = h[Math.min(N - 1, i + 1)]; v[i] += (l + r - 2 * h[i]) * .24 - h[i] * .012; v[i] *= .982; }
+  for (let i = 0; i < N; i++) h[i] = Math.max(-26, Math.min(26, h[i] + v[i]));
+  lab.tv += -lab.tilt * .05; lab.tv *= .93; lab.tilt += lab.tv; lab.squeeze *= .9;
+  lab.layers.forEach(l => { if (!l.wait) l.now += (l.to - l.now) * .07; });
+  const y = levelY();
+  lab.drops = lab.drops.filter(d => { d.v += .62; d.y += d.v; if (d.y < y - 4) return true; poke(d.x, 13); lab.tv += .006; const l = lab.layers.find(l => l.wait); if (l) l.wait = 0; for (let i = 0; i < 9; i++) lab.bub.push({ x: d.x + (Math.random() - .5) * 50, y: Math.min(BOT - 8, y + 14 + Math.random() * 70), r: 2 + Math.random() * 6, s: .5 + Math.random() }); return false; });
+  if (Math.random() < (lab.done ? .6 : .05) && y < BOT - 24) lab.bub.push({ x: 200 + (Math.random() - .5) * half(BOT) * 1.6, y: BOT - 6, r: 2 + Math.random() * 5, s: .5 + Math.random() });
+  lab.bub = lab.bub.filter(b => { b.y -= b.s * (lab.done ? 3 : 1.3); b.x += Math.sin(lab.t * 5 + b.r) * .4; const w = half(b.y) - b.r - 5; b.x = Math.max(200 - w, Math.min(200 + w, b.x)); if (b.y > y + b.r) return true; poke(b.x, -b.r * .12); return false; });
+  if (lab.done) {
+    lab.mix = Math.min(1, lab.mix + .008);
+    if (lab.burst > 0) { lab.burst--; for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + (Math.random() - .5) * 1.1, s = 7 + Math.random() * 13; lab.foam.push({ x: lab.x + 200 * lab.k, y: lab.y + 50 * lab.k, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: 5 + Math.random() * 17, c: Math.random() < .3 ? '#FFFDF6' : F.pal[Math.random() * F.pal.length | 0], life: 1 }); } if (lab.burst % 5 === 0) poke(110 + Math.random() * 180, 7); }
+    lab.foam = lab.foam.filter(p => { p.vy += .2; p.vx *= .99; p.x += p.vx; p.y += p.vy; return p.y < lab.H + 40; });
+  }
+}
+function draw() {
+  const { k, W, H, d } = lab; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+  g.fillStyle = F.table; g.fillRect(0, lab.table, innerWidth > 760 ? W : W, innerWidth > 760 ? H - lab.table : lab.bh - lab.table);
+  g.save(); g.translate(lab.x + 200 * k, lab.y + 470 * k); g.scale(k, k);
+  g.fillStyle = 'rgba(23,50,77,.18)'; g.beginPath(); g.ellipse(26, 6, 190, 13, 0, 0, 7); g.fill();
+  g.rotate(lab.tilt); g.translate(-200, -470);
+  g.fillStyle = '#FFFDF6'; g.fill(FL);
+  g.save(); g.clip(FL);
+  const top = levelY(); let base = 476, ybot = BOT;
+  const ys = lab.layers.map(l => (ybot -= l.now));
+  if (lab.layers.length) {
+    for (let i = lab.layers.length - 1; i >= 0; i--) { // 由上往下疊
+      const y = ys[i], isTop = i === lab.layers.length - 1; g.fillStyle = lab.layers[i].c; g.beginPath(); g.moveTo(20, 480);
+      for (let x = 20; x <= 380; x += 6) { const e = isTop ? 1 : .35, s = Math.sin(x * .03 + lab.t * 1.5 + i) * (isTop ? 1.6 : 2.6); g.lineTo(x, y + wave(x) * e * -1 + s - lab.tilt * (x - 200)); }
+      g.lineTo(380, 480); g.fill();
+    }
+    if (lab.mix > 0) { g.save(); g.beginPath(); g.rect(0, top + 8, 400, 400); g.clip(); const m = lab.mix * (2 - lab.mix); for (let i = 0; i < 40; i++) { const a = lab.t * (.5 + i % 5 * .14) + i * 2.4, r = 14 + i % 8 * 21; g.fillStyle = F.pal[i * 3 % F.pal.length]; g.beginPath(); g.ellipse(200 + Math.cos(a) * r, (top + BOT) / 2 + 30 + Math.sin(a * 1.13) * (BOT - top) * .46, (62 - i % 4 * 11) * m, (30 - i % 3 * 6) * m, a, 0, 7); g.fill(); } g.restore(); }
+    g.strokeStyle = 'rgba(255,253,246,.75)'; g.lineWidth = 4; g.beginPath(); for (let x = 20; x <= 380; x += 6) { const yy = top - wave(x) + Math.sin(x * .03 + lab.t * 1.5 + lab.layers.length - 1) * 1.6 - lab.tilt * (x - 200) + 3; x === 20 ? g.moveTo(x, yy) : g.lineTo(x, yy); } g.stroke();
+  }
+  g.fillStyle = 'rgba(255,253,246,.9)'; for (const b of lab.bub) { g.beginPath(); g.arc(b.x, b.y, b.r, 0, 7); g.fill(); }
+  g.fillStyle = 'rgba(23,50,77,.1)'; g.beginPath(); g.moveTo(246, 52); g.lineTo(246, 150); g.lineTo(372, 450); g.lineTo(372, 480); g.lineTo(330, 480); g.lineTo(220, 150); g.lineTo(220, 52); g.fill();
+  g.restore();
+  g.strokeStyle = '#FFFDF6'; g.lineWidth = 11; g.lineCap = 'round'; g.globalAlpha = .85; g.beginPath(); g.moveTo(148, 205); g.lineTo(84, 360); g.stroke(); g.globalAlpha = 1;
+  g.strokeStyle = '#17324D'; g.lineWidth = 11; g.lineJoin = 'round'; g.stroke(FLO);
+  g.lineWidth = 6; for (let i = 0; i < 5; i++) { const y = 210 + i * 48, x = 200 + half(y) - 12; g.beginPath(); g.moveTo(x - (i % 2 ? 20 : 34), y); g.lineTo(x - 4, y); g.stroke(); }
+  g.restore();
+  // 滴管
+  if (!lab.done) { g.save(); g.translate(lab.x + 200 * k, lab.y - 6 * k); g.scale(k, k); const q = lab.squeeze;
+    g.fillStyle = '#FFFDF6'; g.strokeStyle = '#17324D'; g.lineWidth = 8; g.beginPath(); g.moveTo(-13, -92); g.lineTo(-13, -18); g.lineTo(-5, 4); g.lineTo(5, 4); g.lineTo(13, -18); g.lineTo(13, -92); g.fill(); 
+    const nx = F.pal[lab.layers.length % F.pal.length]; g.fillStyle = nx; g.beginPath(); g.moveTo(-10, -58); g.lineTo(-10, -18); g.lineTo(-3, 2); g.lineTo(3, 2); g.lineTo(10, -18); g.lineTo(10, -58); g.fill();
+    g.beginPath(); g.moveTo(-13, -92); g.lineTo(-13, -18); g.lineTo(-5, 4); g.lineTo(5, 4); g.lineTo(13, -18); g.lineTo(13, -92); g.stroke();
+    g.fillStyle = F.fg === '#17324D' ? '#17324D' : '#E8503A'; g.beginPath(); g.roundRect(-20 + q * 6, -168, 40 - q * 12, 80, 18); g.fill(); g.stroke(); g.restore(); }
+  g.save(); g.translate(lab.x, lab.y); g.scale(k, k); for (const p of lab.drops) { g.fillStyle = p.c; g.strokeStyle = '#17324D'; g.lineWidth = 5; g.beginPath(); g.moveTo(p.x, p.y - 20); g.bezierCurveTo(p.x + 5, p.y - 8, p.x + 13, p.y - 2, p.x + 13, p.y + 6); g.arc(p.x, p.y + 6, 13, 0, Math.PI); g.bezierCurveTo(p.x - 13, p.y - 2, p.x - 5, p.y - 8, p.x, p.y - 20); g.fill(); g.stroke(); } g.restore();
+  for (const p of lab.foam) { g.fillStyle = p.c; g.strokeStyle = '#17324D'; g.lineWidth = 2.5; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); g.stroke(); }
+}
+let last = 0, acc = 0;
+function loop(t) { if (stage === 'home') { last = 0; return; } const dt = Math.min(50, t - (last || t)); last = t; acc += dt; while (acc > 16) { step(); acc -= 16.67; } draw(); requestAnimationFrame(loop); }
+const wake = () => { size(); if (calm) { step(); draw(); } else requestAnimationFrame(loop); };
+const paint = () => { if (calm && F) { for (const l of lab.layers) { l.now = l.to; l.wait = 0; } draw(); } };
+new ResizeObserver(() => { if (F) { size(); paint(); } }).observe(document.body);
+let px = null; addEventListener('pointermove', e => { if (!F || calm) return; if (px !== null) { const dx = e.clientX - px; lab.tv += Math.max(-.004, Math.min(.004, dx * .00012)); if (e.clientX < lab.x + 400 * lab.k && Math.abs(dx) > 1) poke((e.clientX - lab.x) / lab.k, Math.max(-1.4, Math.min(1.4, dx * .12))); } px = e.clientX; }, { passive: true });
+
+/* ===== 畫面 ===== */
+function show(html) { $('panel').innerHTML = `<div class="in">${html}</div>`; const h = $('panel').querySelector('h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } scrollTo({ top: 0 }); }
+const sync = drop => { const all = path(), n = trail.length; setLevel(n, all.length, drop); $('count').textContent = stage === 'q' ? `${Math.min(n + 1, all.length)} / ${all.length}` : ''; paint(); };
+
+function start(k, ev) {
+  key = k; F = FORMS[k]; ans = {}; other = {}; trail = []; Object.assign(lab, { layers: [], drops: [], bub: [], foam: [], mix: 0, done: false, tilt: 0, tv: 0, burst: 0 });
+  const go = () => { const r = document.documentElement.style; r.setProperty('--bg', F.bg); r.setProperty('--fg', F.fg); document.querySelector('meta[name=theme-color]').content = F.bg; $('home').hidden = true; $('quiz').hidden = false; $('flood').style.clipPath = 'circle(0 at 50% 50%)'; const was = stage; stage = 'consent'; if (was === 'home') wake(); consent(); };
+  const slug = Object.keys(SLUG).find(s => SLUG[s] === k); if (location.hash !== '#' + slug) history.replaceState(null, '', '#' + slug);
+  if (calm || !ev || !$('flood').animate) return go();
+  const x = ev.clientX || innerWidth / 2, y = ev.clientY || innerHeight / 2; $('flood').style.background = F.bg;
+  $('flood').animate([{ clipPath: `circle(0 at ${x}px ${y}px)` }, { clipPath: `circle(${Math.hypot(innerWidth, innerHeight)}px at ${x}px ${y}px)` }], { duration: 620, easing: 'cubic-bezier(.6,0,.2,1)' }).onfinish = go;
+}
+function consent() {
+  stage = 'consent'; sync(); $('back').textContent = '換身分'; $('back').hidden = false;
+  const who = { s: '你', t: '您', p: '您' }[key];
+  show(`<h2>開始之前，先請${who}看一下</h2><div class="info"><p>我們是研究自然科實驗學習的學生團隊，想了解大家的實際經驗。</p><p>不收集姓名與校名。回覆透過 Google 表單保存，只以整體方式用於本研究與計畫提案。</p><p>${who}可以自由決定是否填寫，也可以隨時離開。按下最後的「送出」前，不會傳出任何答案。</p></div>
+  <div class="opts">${[...F.consent.yes, F.consent.no].map((t, i) => `<button class="o" data-c="${i}"><i></i>${t}</button>`).join('')}</div>`);
+}
+function ask(q, dir) {
+  stage = 'q'; cur = q; busy = false; $('back').textContent = '上一題'; $('back').hidden = false; sync(dir === 1);
+  const v = ans[q.id], help = [q.h, q.k === 'many' ? (q.max ? `最多選 ${q.max} 項` : '可複選') : ''].filter(Boolean).join('　');
+  let b;
+  if (q.o) { const short = q.o.every(t => t.length < 11); b = `<div class="opts${short && q.o.length > 3 ? ' two' : ''}" role="${q.k === 'one' ? 'radiogroup' : 'group'}" aria-labelledby="qh" style="--drop:${F.pal[trail.length % F.pal.length]}">${q.o.map((t, i) => `<label class="o"><input type="${q.k === 'one' ? 'radio' : 'checkbox'}" name="q" id="o${i}" value="${t}" ${(q.k === 'one' ? v === t : v?.includes(t)) ? 'checked' : ''}><i></i>${t === '其他' ? `<input type="text" id="ot" aria-label="其他，請說明" placeholder="其他，請說明" maxlength="200" value="${esc(other[q.id] || '')}">` : `<span>${t}</span>`}</label>`).join('')}</div>`; }
+  else b = q.k === 'text' ? `<input class="field" id="tx" type="text" maxlength="60" aria-labelledby="qh" placeholder="${q.ph || ''}" value="${esc(v || '')}">` : `<textarea class="field" id="tx" maxlength="1000" aria-labelledby="qh">${esc(v || '')}</textarea>`;
+  const all = path(), end = trail.length === all.length - 1;
+  show(`<h2 id="qh">${q.q}</h2>${help ? `<p class="help">${help}</p>` : ''}${b}<div class="go"><button class="main" id="next">${end ? '送出' : '下一題'}</button><p class="msg" id="msg" role="alert"></p></div>`);
+}
+function advance() {
+  if (busy || stage !== 'q') return; clearTimeout(timer);
+  if (!filled(cur)) { $('msg').textContent = [].concat(ans[cur.id] || []).includes('其他') ? '請補上「其他」的內容' : cur.o ? '請先選一個答案' : '請先填寫這一題'; return; }
+  const all = path(), i = all.findIndex(x => x.q.id === cur.id);
+  if (i === all.length - 1) return send();
+  busy = true; trail.push(cur.id); ask(all[i + 1].q, 1);
+}
+function back() {
+  clearTimeout(timer); if (busy) return;
+  if (stage === 'consent' || stage === 'end') return home();
+  if (!trail.length) return consent();
+  const id = trail.pop(); ask(path().find(x => x.q.id === id).q, -1);
+}
+function home() { stage = 'home'; F = null; $('quiz').hidden = true; $('home').hidden = false; document.documentElement.removeAttribute('style'); history.replaceState(null, '', location.pathname + location.search); scrollTo(0, 0); }
+
+/* ===== 送出到 Google 表單 ===== */
+function payload() {
+  const b = new URLSearchParams(), put = (id, v) => b.append('entry.' + id, v); put(F.consent.id, ans.consent);
+  for (const { q } of path()) { const v = ans[q.id]; for (const x of [].concat(v || [])) { if (x === '其他' && q.o) { put(q.id, '__other_option__'); b.append(`entry.${q.id}.other_option_response`, other[q.id].trim()); } else if (x.trim()) put(q.id, x.trim()); } }
+  b.append('fvv', '1'); b.append('pageHistory', pagesSeen().join(',')); return b;
+}
+async function send() {
+  if (busy) return; busy = true; const n = $('next'); n.disabled = true; n.textContent = '送出中…'; $('msg').textContent = '';
+  try {
+    await fetch(`https://docs.google.com/forms/d/e/${F.form}/formResponse`, { method: 'POST', mode: 'no-cors', body: payload(), signal: AbortSignal.timeout?.(15000) });
+    trail.push(cur.id); finish();
+  } catch { busy = false; n.disabled = false; n.textContent = '再送一次'; $('msg').innerHTML = `沒有送出，請檢查網路。答案還在，也可以<a href="https://docs.google.com/forms/d/e/${F.form}/viewform">改用備用表單</a>`; }
+}
+function finish() {
+  stage = 'end'; busy = false; sync(true); $('back').hidden = true;
+  show(`<h2>實驗完成，謝謝${key === 's' ? '你' : '您'}的分享</h2><div class="info"><p>瓶子裡的每一層，都是${key === 's' ? '你' : '您'}剛才的一個回答。我們會用這些經驗，找出實驗課最需要改變的地方。</p></div><div class="go"><button class="ghost" id="again">回到首頁</button></div>`);
+  setTimeout(() => { if (stage !== 'end') return; lab.done = true; lab.burst = calm ? 0 : 110; lab.tv += .03; paint(); }, calm ? 0 : 1100);
+}
+
+/* ===== 操作 ===== */
+$('picks').addEventListener('click', e => { const b = e.target.closest('.pick'); if (b) start(b.dataset.k, e); });
+$('back').onclick = back;
+$('panel').addEventListener('click', e => {
+  const c = e.target.closest('[data-c]');
+  if (c) { const i = +c.dataset.c; if (i < F.consent.yes.length) { ans.consent = F.consent.yes[i]; ask(path()[0].q, 0); } else { stage = 'end'; $('back').hidden = true; $('count').textContent = ''; show(`<h2>了解，謝謝${key === 's' ? '你' : '您'}</h2><div class="info"><p>沒有送出任何資料，可以直接關閉這個頁面。</p></div><div class="go"><button class="ghost" id="again">回到首頁</button></div>`); } }
+  if (e.target.id === 'next') advance();
+  if (e.target.id === 'again') home();
+});
+$('panel').addEventListener('change', e => {
+  const t = e.target, q = cur; if (t.name !== 'q') return; clearTimeout(timer); $('msg').textContent = '';
+  if (q.k === 'one') { ans[q.id] = t.value; if (t.value === '其他') $('ot').focus(); else if (byPointer && path().at(-1).q.id !== q.id) timer = setTimeout(advance, calm ? 0 : 420); }
+  else {
+    let v = [...document.querySelectorAll('input[name=q]:checked')].map(x => x.value);
+    if (t.checked) { if (q.solo?.includes(t.value)) v = [t.value]; else v = v.filter(x => !q.solo?.includes(x)); }
+    if (q.max && v.length > q.max) { v = v.filter(x => x !== t.value); $('msg').textContent = `最多選 ${q.max} 項，可以先取消一個`; }
+    document.querySelectorAll('input[name=q]').forEach(x => x.checked = v.includes(x.value)); ans[q.id] = v; if (t.value === '其他' && v.includes('其他')) $('ot').focus();
+  }
+});
+let byPointer = false; addEventListener('pointerdown', () => byPointer = true, true); addEventListener('keydown', () => byPointer = false, true);
+$('panel').addEventListener('input', e => {
+  if (e.target.id === 'tx') ans[cur.id] = e.target.value;
+  if (e.target.id === 'ot') { clearTimeout(timer); other[cur.id] = e.target.value; const r = e.target.closest('.o').querySelector('[name=q]'); if (e.target.value && !r.checked) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); } }
+});
+$('panel').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.matches('input')) { e.preventDefault(); advance(); } });
+const route = () => { const k = SLUG[location.hash.slice(1)]; if (k && k !== (F && key)) start(k); };
+addEventListener('hashchange', route); route();
+}
+</script>
+</body>
+</html>
