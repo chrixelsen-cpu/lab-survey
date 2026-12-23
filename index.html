@@ -130,7 +130,7 @@ const FORMS = {
   consent: { id: 425302479, yes: ['我同意'], no: '我不同意，結束問卷' },
   pages: [null,
    [one(1856934788, '您目前主要任教的階段？', '國中／高中／其他'),
-    { id: 1824270864, k: 'text', q: '您主要任教的科目？', ph: '例如：物理' },
+    one(1824270864, '您主要任教的科目？', '物理／化學／地科／生物／其他', { plain: 1 }),
     one(2113914362, '這學期到目前為止，您帶學生做過幾次實驗？', '0 次／1–2 次／3–5 次／6 次以上')],
    [one(4364861, '最近一次實驗課，幾位學生共用一套器材？', '1 人／2 人／3–4 人／5 人以上／只由老師操作'),
     one(1297116606, '那次實驗課，準備和收拾共花多久？', '30 分鐘以內／31–60 分鐘／1–2 小時／超過 2 小時'),
@@ -298,7 +298,7 @@ function home() { stage = 'home'; F = null; $('quiz').hidden = true; $('home').h
 /* ===== 送出到 Google 表單 ===== */
 function payload() {
   const b = new URLSearchParams(), put = (id, v) => b.append('entry.' + id, v); put(F.consent.id, ans.consent);
-  for (const { q } of path()) { const v = ans[q.id]; for (const x of [].concat(v || [])) { if (x === '其他' && q.o) { put(q.id, '__other_option__'); b.append(`entry.${q.id}.other_option_response`, other[q.id].trim()); } else if (x.trim()) put(q.id, x.trim()); } }
+  for (const { q } of path()) { const v = ans[q.id]; for (const x of [].concat(v || [])) { if (x === '其他' && q.plain) put(q.id, other[q.id].trim()); /* 表單端是簡答欄，直接送文字 */ else if (x === '其他' && q.o) { put(q.id, '__other_option__'); b.append(`entry.${q.id}.other_option_response`, other[q.id].trim()); } else if (x.trim()) put(q.id, x.trim()); } }
   b.append('fvv', '1'); b.append('pageHistory', pagesSeen().join(',')); return b;
 }
 async function send() {
